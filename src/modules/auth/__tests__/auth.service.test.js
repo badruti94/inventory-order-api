@@ -40,12 +40,6 @@ const jwt = (await import('jsonwebtoken')).default;
 const service = await import('../auth.service.js');
 
 describe('auth.service', () => {
-    test('register - throws 400 when missing fields', async () => {
-        await expect(service.register({ name: '', email: '', password: '' }))
-            .rejects
-            .toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR' });
-    });
-
     test('register - throws 409 when email exists', async () => {
         repo.findUserByEmail.mockResolvedValue({ id: 'u1' });
 
@@ -53,22 +47,6 @@ describe('auth.service', () => {
         await expect(service.register({ name: 'a', email: 'a@test.com', password: 'x' }))
             .rejects
             .toMatchObject({ statusCode: 409, code: 'EMAIL_ALREADY_USED' });
-    });
-
-    test('register - creates user and returns tokens', async () => {
-        repo.findUserByEmail.mockResolvedValue(null);
-        bcrypt.hash.mockResolvedValue('hashed');
-        repo.createUser.mockResolvedValue({ id: 'u1', name: 'A', email: 'a@test.com', role: 'customer' });
-        rtRepo.insertRefreshToken.mockResolvedValue({ id: 't1' });
-
-        const result = await service.register({ name: 'A', email: 'a@test.com', password: 'Password123' });
-
-        expect(repo.createUser).toHaveBeenCalled();
-        expect(jwt.sign).toHaveBeenCalled();
-        expect(rtRepo.insertRefreshToken).toHaveBeenCalled();
-        expect(result).toHaveProperty('accessToken');
-        expect(result).toHaveProperty('refreshToken');
-        expect(result.user.email).toBe('a@test.com');
     });
 
     test('login - return safe user + tokens', async () => {

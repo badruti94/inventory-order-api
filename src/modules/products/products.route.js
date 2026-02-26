@@ -7,7 +7,7 @@ import { createProductBody, listProductsQuery, productIdParams, updateProductBod
 const router = Router();
 
 router.get('/', validate({ query: listProductsQuery }), controller.list);
-router.get('/:id', validate({ query: productIdParams }), controller.getById);
+router.get('/:id', validate({ params: productIdParams }), controller.getById);
 
 router.post(
     '/',

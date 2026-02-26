@@ -2,36 +2,33 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- USERS
 CREATE TABLE IF NOT EXISTS public.users (
-  id uuid NOT NULL DEFAULT gen_random_uuid(),
-  name text NOT NULL,
-  email text NOT NULL,
-  password text NOT NULL,
-  role text NOT NULL,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  role VARCHAR(255) NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT users_pkey PRIMARY KEY (id),
   CONSTRAINT users_email_key UNIQUE (email),
   CONSTRAINT users_role_check CHECK (role = ANY (ARRAY['admin'::text, 'staff'::text, 'customer'::text]))
 );
 
 -- PRODUCTS
 CREATE TABLE IF NOT EXISTS public.products (
-  id uuid NOT NULL DEFAULT gen_random_uuid(),
-  name text NOT NULL,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255) NOT NULL,
   price numeric(12, 2) NOT NULL,
   stock int4 NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT products_pkey PRIMARY KEY (id),
   CONSTRAINT products_price_check CHECK (price >= 0),
   CONSTRAINT products_stock_check CHECK (stock >= 0)
 );
 
 -- ORDERS
 CREATE TABLE IF NOT EXISTS public.orders (
-  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
   total_price numeric(12, 2) NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT orders_pkey PRIMARY KEY (id),
   CONSTRAINT orders_total_price_check CHECK (total_price >= 0),
   CONSTRAINT orders_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT
 );
@@ -40,12 +37,11 @@ CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders USING btree (user
 
 -- ORDER ITEMS
 CREATE TABLE IF NOT EXISTS public.order_items (
-  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL,
   product_id uuid NOT NULL,
   quantity int4 NOT NULL,
   price numeric(12, 2) NOT NULL,
-  CONSTRAINT order_items_pkey PRIMARY KEY (id),
   CONSTRAINT order_items_price_check CHECK (price >= 0),
   CONSTRAINT order_items_quantity_check CHECK (quantity > 0),
   CONSTRAINT order_items_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE,

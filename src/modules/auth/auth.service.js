@@ -5,6 +5,7 @@ import env from '../../config/env.js';
 import AppError from '../../utils/AppError.js';
 import * as repo from './auth.repository.js';
 import * as rtRepo from './refreshToken.repository.js';
+import sequelize from '../../database/sequelize.js';
 
 function signAccessToken(payload) {
     return jwt.sign(payload, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
@@ -31,21 +32,23 @@ export async function register({ name, email, password }) {
 
     const passwordHash = await bcrypt.hash(password, env.bcryptSaltRounds);
 
-    const user = await repo.createUser({
-        name,
-        email,
-        passwordHash,
-        role: 'customer',
+    return await sequelize.transaction(async (t) => {
+        const user = await repo.createUser(t, {
+            name,
+            email,
+            passwordHash,
+            role: 'customer',
+        });
+
+        const accessToken = signAccessToken({ sub: user.id, role: user.role });
+        const refreshToken = signRefreshToken({ sub: user.id, type: 'refresh' });
+        const tokenHash = hashToken(refreshToken);
+        const expiresAt = computeExpiresAt(7);
+
+        await rtRepo.insertRefreshToken({ userId: user.id, tokenHash, expiresAt }, { transaction: t });
+
+        return { user, accessToken, refreshToken };
     });
-
-    const accessToken = signAccessToken({ sub: user.id, role: user.role });
-    const refreshToken = signRefreshToken({ sub: user.id, type: 'refresh' });
-    const tokenHash = hashToken(refreshToken);
-    const expiresAt = computeExpiresAt(7);
-
-    await rtRepo.insertRefreshToken({ userId: user.id, tokenHash, expiresAt });
-
-    return { user, accessToken, refreshToken };
 }
 
 export async function login({ email, password }) {

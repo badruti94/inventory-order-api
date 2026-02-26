@@ -41,22 +41,22 @@ services:
       timeout: 10s
       retries: 30
       start_period: 30s
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: inventory_api
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    ports:
-      - "3000:3000"
-    env_file:
-      - .env.docker
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: inventory_api
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     rabbitmq:
+  #       condition: service_healthy
+  #   ports:
+  #     - "3000:3000"
+  #   env_file:
+  #     - .env.docker
   worker:
     build:
       context: .

@@ -4,7 +4,7 @@ export async function create(req, res, next) {
     try {
         const result = await service.createOrder({
             userId: req.user.id,
-            items: req.body.items,
+            items: req.validatedBody.items,
         });
         res.status(201).json({ success: true, data: result });
     } catch (error) {
