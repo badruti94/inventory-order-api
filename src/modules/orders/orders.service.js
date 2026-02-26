@@ -53,16 +53,16 @@ export async function createOrder({ userId, items }) {
 
         const channel = getChannel();
 
-        // channel.publish(
-        //     'order.exchange',
-        //     'order.created',
-        //     Buffer.from(JSON.stringify({
-        //         orderId: order.id,
-        //         userId,
-        //         totalPrice,
-        //     })),
-        //     { persistent: true }
-        // );
+        channel.publish(
+            'order.exchange',
+            'order.created',
+            Buffer.from(JSON.stringify({
+                orderId: order.id,
+                userId,
+                totalPrice,
+            })),
+            { persistent: true }
+        );
 
         return { order, items: enriched };
     });
