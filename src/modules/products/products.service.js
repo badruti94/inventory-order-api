@@ -1,7 +1,6 @@
 import AppError from '../../utils/AppError.js';
 import * as repo from './products.repository.js';
 import redis from '../../config/redis.js';
-import logger from '../../config/logger.js';
 const CACHE_TTL = 60;
 
 async function flushRedis() {
@@ -12,9 +11,6 @@ async function flushRedis() {
 }
 
 export async function createProduct(payload) {
-    if (payload.stock < 0) throw new AppError('Stock cannot be negative', 400, 'VALIDATION_ERROR');
-    if (payload.price < 0) throw new AppError('Price cannot be negative', 400, 'VALIDATION_ERROR');
-
     await flushRedis();
 
     return repo.createProduct(payload);
@@ -42,13 +38,6 @@ export async function listProducts({ limit = 10, offset = 0 }) {
 }
 
 export async function updateProduct(id, payload) {
-    if (payload.stock != null && payload.stock < 0) {
-        throw new AppError('Stock cannot be negative', 400, 'VALIDATION_ERROR');
-    }
-    if (payload.price != null && payload.price < 0) {
-        throw new AppError('Price cannot be negative', 400, 'VALIDATION_ERROR');
-    }
-
     const updated = await repo.updateProduct(id, payload);
     if (!updated) throw new AppError('Product not found', 404, 'NOT_FOUND');
 

@@ -24,10 +24,6 @@ function computeExpiresAt(daysFromNow = 7) {
 }
 
 export async function register({ name, email, password }) {
-    if (!name || !email || !password) {
-        throw new AppError('name, email, password are required', 400, 'VALIDATION_ERROR');
-    }
-
     const existing = await repo.findUserByEmail(email);
     if (existing) {
         throw new AppError('Email already registered', 409, 'EMAIL_ALREADY_USED');
@@ -53,10 +49,6 @@ export async function register({ name, email, password }) {
 }
 
 export async function login({ email, password }) {
-    if (!email || !password) {
-        throw new AppError('email and password required', 400, 'VALIDATION_ERROR');
-    }
-
     const user = await repo.findUserByEmail(email);
     if (!user) {
         throw new AppError('Invalid credentials', 401, 'INVALID_CREDENTIALS');

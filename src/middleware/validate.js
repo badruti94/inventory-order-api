@@ -1,0 +1,26 @@
+import { ZodError } from 'zod';
+import AppError from '../utils/AppError.js';
+
+export function validate({ body, query, params }) {
+    return (req, _res, next) => {
+        try {
+            if (body) req.body = body.parse(req.body);
+            if (query) req.query = query.parse(req.query);
+            if (params) req.params = params.parse(req.params);
+            return next();
+        } catch (error) {
+            if (error instanceof ZodError) {
+                const details = error.issues.map((i) => ({
+                    path: i.path.join('.'),
+                    message: i.message,
+                    code: i.code,
+                }));
+
+                return next(
+                    new AppError('Validation failed', 400, 'VALIDATION_ERROR', { issues: details })
+                );
+            }
+            return next(error);
+        }
+    };
+}

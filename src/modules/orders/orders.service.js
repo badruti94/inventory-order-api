@@ -4,19 +4,6 @@ import * as repo from './orders.repository.js';
 import { getChannel } from '../../config/rabbitmq.js';
 
 export async function createOrder({userId, items}) {
-    if(!Array.isArray(items) || items.length === 0){
-        throw new AppError('items must be a non-empty array', 400, 'VALIDATION_ERROR');
-    }
-
-    // validation sederhana
-    for (const it of items){
-        if (!it.productId) throw new AppError('productId is required', 400, 'VALIDATION_ERROR');
-        if (!Number.isInteger(it.quantity) || it.quantity <= 0){
-            throw new AppError('quantity must be a positive integer', 400, 'VALIDATION_ERROR');
-        }
-    }
-
-
     return withTransaction(async (client) => {
         let totalPrice = 0;
 
