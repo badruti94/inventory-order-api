@@ -3,7 +3,8 @@ import env from "./config/env.js";
 import logger from "./config/logger.js";
 import { initRabbit } from "./config/rabbitmq.js";
 import redis from "./config/redis.js";
-import pool from './database/pool.js';
+import sequelize from "./database/sequelize.js";
+
 
 
 function shutdown(signal, server) {
@@ -11,11 +12,11 @@ function shutdown(signal, server) {
 
     server.close(async () => {
         try {
-            await pool.end();
-            logger.info('DB pool closed');
+            await sequelize.close();
+            logger.info('DB closed');
             process.exit(0);
         } catch (error) {
-            logger.error('Error closing DB pool', { message: error.message });
+            logger.error('Error closing DB', { message: error.message });
             process.exit(1);
         }
     });
@@ -28,7 +29,7 @@ function shutdown(signal, server) {
 
 async function start() {
     try {
-        await pool.query('SELECT 1');
+        await sequelize.authenticate();
         logger.info('Database connected');
 
         await redis.ping();

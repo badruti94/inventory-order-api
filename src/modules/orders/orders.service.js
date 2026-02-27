@@ -1,5 +1,4 @@
 import AppError, { NotFoundError, ValidationError } from '../../utils/AppError.js';
-import { withTransaction } from '../../database/tx.js';
 import * as repo from './orders.repository.js';
 import { getChannel } from '../../config/rabbitmq.js';
 import sequelize from '../../database/sequelize.js';

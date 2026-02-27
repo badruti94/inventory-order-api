@@ -1,4 +1,3 @@
-import pool from './pool.js';
 import logger from '../config/logger.js';
 import sequelize from './sequelize.js';
 import { QueryTypes } from 'sequelize';
