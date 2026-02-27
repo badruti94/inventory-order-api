@@ -1,3 +1,5 @@
+import { httpStatus } from '../../constants/httpStatus.js';
+import { ok } from '../../utils/httpResponse.js'
 import * as service from './orders.service.js';
 
 export async function create(req, res, next) {
@@ -6,7 +8,7 @@ export async function create(req, res, next) {
             userId: req.user.id,
             items: req.validatedBody.items,
         });
-        res.status(201).json({ success: true, data: result });
+        res.status(httpStatus.CREATED).json(ok(result));
     } catch (error) {
         next(error);
     }

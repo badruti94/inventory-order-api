@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import env from '../../config/env.js';
-import AppError from '../../utils/AppError.js';
+import AppError, { NotFoundError, UnauthorizedError } from '../../utils/AppError.js';
 import * as rtRepo from './refreshToken.repository.js';
 import * as userRepo from './user.repository.js';
 import sequelize from '../../database/sequelize.js';
@@ -24,25 +24,23 @@ function computeExpiresAt(daysFromNow = 7) {
 }
 
 export async function refresh({ refreshToken }) {
-    if (!refreshToken) throw new AppError('refreshToken is required', 400, 'VALIDATION_ERROR');
-
     //verify signature
     let payload;
     try {
         payload = jwt.verify(refreshToken, env.refreshTokenSecret);
     } catch (error) {
-        throw new AppError('Invalid refresh token', 401, 'UNAUTHORIZED');
+        throw new UnauthorizedError('Invalid refresh token');
     }
 
     if (payload.type !== 'refresh') {
-        throw new AppError('Invalid refresh token', 401, 'UNAUTHORIZED');
+        throw new UnauthorizedError('Invalid refresh token');
     }
 
     return await sequelize.transaction(async (t) => {
         // verify exists in DB (not revoked & not expired)
         const tokenHash = hashToken(refreshToken);
         const stored = await rtRepo.findValidRefreshTokenByHash(t, tokenHash);
-        if (!stored) throw new AppError('Refresh token revoked/expired', 401, 'UNAUTHORIZED');
+        if (!stored) throw new UnauthorizedError('Refresh token revoked/expired');
 
         // ROTATION: revoke old, issue new
         await rtRepo.revokeRefreshToken(t, stored.id);
@@ -58,7 +56,7 @@ export async function refresh({ refreshToken }) {
         }, { transaction: t });
 
         const user = await userRepo.getUserById(t, stored.user_id);
-        if (!user) throw new AppError('User not found', 404, 'NOT_FOUND');
+        if (!user) throw new NotFoundError('User not found');
         const accessToken = signAccessToken({ sub: user.id, role: user.role });
 
         return { accessToken, refreshToken: newRefreshToken };

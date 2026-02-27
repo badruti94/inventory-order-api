@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import env from '../../config/env.js';
-import AppError from '../../utils/AppError.js';
+import AppError, { ConflictError, UnauthorizedError } from '../../utils/AppError.js';
 import * as repo from './auth.repository.js';
 import * as rtRepo from './refreshToken.repository.js';
 import sequelize from '../../database/sequelize.js';
@@ -27,7 +27,7 @@ function computeExpiresAt(daysFromNow = 7) {
 export async function register({ name, email, password }) {
     const existing = await repo.findUserByEmail(email);
     if (existing) {
-        throw new AppError('Email already registered', 409, 'EMAIL_ALREADY_USED');
+        throw new ConflictError('Email already registered');
     }
 
     const passwordHash = await bcrypt.hash(password, env.bcryptSaltRounds);
@@ -54,12 +54,12 @@ export async function register({ name, email, password }) {
 export async function login({ email, password }) {
     const user = await repo.findUserByEmail(email);
     if (!user) {
-        throw new AppError('Invalid credentials', 401, 'INVALID_CREDENTIALS');
+        throw new UnauthorizedError('Invalid credentials');
     }
 
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) {
-        throw new AppError('Invalid credentials', 401, 'INVALID_CREDENTIALS');
+        throw new UnauthorizedError('Invalid credentials');
     }
 
     const accessToken = signAccessToken({ sub: user.id, role: user.role });

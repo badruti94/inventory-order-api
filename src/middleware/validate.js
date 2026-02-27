@@ -1,5 +1,5 @@
 import { ZodError } from 'zod';
-import AppError from '../utils/AppError.js';
+import AppError, { ValidationError } from '../utils/AppError.js';
 
 export function validate({ body, query, params }) {
     return (req, _res, next) => {
@@ -17,7 +17,7 @@ export function validate({ body, query, params }) {
                 }));
 
                 return next(
-                    new AppError('Validation failed', 400, 'VALIDATION_ERROR', { issues: details })
+                    new ValidationError('Validation failed', { issues: details })
                 );
             }
             return next(error);

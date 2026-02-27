@@ -1,6 +1,7 @@
 import logger from "../config/logger.js";
 import env from "../config/env.js";
 import AppError from "../utils/AppError.js";
+import { fail } from "../utils/httpResponse.js";
 
 export default function errorHandler(err, req, res, next) {
     // Normalize error
@@ -23,12 +24,11 @@ export default function errorHandler(err, req, res, next) {
     });
 
     // Response (jangan bocorin stack ke user)
-    res.status(statusCode).json({
-        success: false,
+    res.status(statusCode).json(fail(
         code,
         message,
-        requestId: req.requestId,
-        ...(isAppError && err.details ? { details: err.details } : {}),
-        ...(env.nodeEnv !== 'production' && !isAppError ? { debug: err.message } : {}),
-    });
+        req.requestId,
+        err.details,
+        isAppError
+    ));
 }

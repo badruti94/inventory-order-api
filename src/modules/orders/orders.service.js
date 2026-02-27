@@ -1,4 +1,4 @@
-import AppError from '../../utils/AppError.js';
+import AppError, { NotFoundError, ValidationError } from '../../utils/AppError.js';
 import { withTransaction } from '../../database/tx.js';
 import * as repo from './orders.repository.js';
 import { getChannel } from '../../config/rabbitmq.js';
@@ -12,10 +12,10 @@ export async function createOrder({ userId, items }) {
         const enriched = [];
         for (const it of items) {
             const product = await repo.getProductForUpdate(t, it.productId);
-            if (!product) throw new AppError('Product not found', 404, 'NOT_FOUND', { productId: it.productId });
+            if (!product) throw new NotFoundError('Product not found', { productId: it.productId });
 
             if (product.stock < it.quantity) {
-                throw new AppError('Insufficient stock', 400, 'INSUFFICIENT_STOCK', {
+                throw new ValidationError('Insufficient stock', {
                     productId: it.productId,
                     available: product.stock,
                     requested: it.quantity,
@@ -44,7 +44,7 @@ export async function createOrder({ userId, items }) {
 
             const updated = await repo.decrementStock(t, it.productId, it.quantity);
             if (!updated) {
-                throw new AppError('Insufficient stock', 400, 'INSUFFICIENT_STOCK', {
+                throw new ValidationError('Insufficient stock', {
                     productId: it.productId,
                     requested: it.quantity,
                 });

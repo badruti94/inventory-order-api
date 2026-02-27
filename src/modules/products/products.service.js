@@ -1,4 +1,4 @@
-import AppError from '../../utils/AppError.js';
+import AppError, { NotFoundError } from '../../utils/AppError.js';
 import * as repo from './products.repository.js';
 import redis from '../../config/redis.js';
 const CACHE_TTL = 60;
@@ -18,7 +18,7 @@ export async function createProduct(payload) {
 
 export async function getProduct(id) {
     const product = await repo.getProductById(id);
-    if (!product) throw new AppError('Product not found', 404, 'NOT_FOUND');
+    if (!product) throw new NotFoundError('Product not found');
     return product;
 }
 
@@ -40,7 +40,7 @@ export async function listProducts(validatedQuery) {
 
 export async function updateProduct(id, payload) {
     const updated = await repo.updateProduct(id, payload);
-    if (!updated) throw new AppError('Product not found', 404, 'NOT_FOUND');
+    if (!updated) throw new NotFoundError('Product not found');
 
     await flushRedis();
 
@@ -49,7 +49,7 @@ export async function updateProduct(id, payload) {
 
 export async function deleteProduct(id) {
     const deleted = await repo.deleteProduct(id);
-    if (!deleted) throw new AppError('Product not found', 404, 'NOT_FOUND');
+    if (!deleted) throw new NotFoundError('Product not found');
 
     await flushRedis();
 
