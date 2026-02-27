@@ -5,7 +5,7 @@ const CACHE_TTL = 60;
 
 async function flushRedis() {
     const keys = await redis.keys('products:*');
-    if(keys.length){
+    if (keys.length) {
         await redis.del(keys);
     }
 }
@@ -22,15 +22,16 @@ export async function getProduct(id) {
     return product;
 }
 
-export async function listProducts({ limit = 10, offset = 0 }) {
-    const cacheKey = `products:${limit}:${offset}`;
+export async function listProducts(validatedQuery) {
+    const { page, limit, sort, search, searchField, minPrice, maxPrice } = validatedQuery;
+    const cacheKey = `products:${page}:${limit}:${sort}:${search}:${searchField}:${minPrice}:${maxPrice}`;
 
     const cached = await redis.get(cacheKey);
-    if (cached){
+    if (cached) {
         return JSON.parse(cached);
     }
 
-    const products = await repo.listProducts({limit, offset});
+    const products = await repo.listProducts(validatedQuery);
 
     await redis.set(cacheKey, JSON.stringify(products), 'EX', CACHE_TTL);
 

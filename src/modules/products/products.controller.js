@@ -20,10 +20,7 @@ export async function getById(req, res, next) {
 
 export async function list(req, res, next) {
     try {
-        const limit = Number(req.validatedQuery.limit ?? 10);
-        const offset = Number(req.validatedQuery.offset ?? 0);
-
-        const products = await service.listProducts({ limit, offset });
+        const products = await service.listProducts(req.validatedQuery);
         res.json({ success: true, data: products });
     } catch (error) {
         next(error);

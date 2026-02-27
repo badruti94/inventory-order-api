@@ -156,9 +156,12 @@ components:
         - type: object
           properties:
             data:
-              type: array
-              items:
-                $ref: '#/components/schemas/Product'
+              type: object
+              properties:
+                products:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Product'
     LoginWrappedResponse:
       allOf:
         - $ref: '#/components/schemas/SuccessResponse'
@@ -443,11 +446,26 @@ paths:
       summary: List Products
       parameters:
         - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
           name: limit
           schema: { type: integer, default: 10 }
         - in: query
-          name: offset
-          schema: { type: integer, default: 0 }
+          name: sort
+          schema: { type: string, default: 'created_at:desc' }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: searchField
+          schema: { type: string }
+        - in: query
+          name: minPrice
+          schema: { type: integer }
+        - in: query
+          name: maxPrice
+          schema: { type: integer }
       responses:
         '200':
           description: OK

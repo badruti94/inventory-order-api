@@ -1,5 +1,6 @@
 import { query } from '../../database/query.js';
 import { Product } from '../../database/models/index.js';
+import { buildListQuery } from '../../utils/listQuery.js';
 
 
 export async function createProduct({ name, price, stock }) {
@@ -16,25 +17,66 @@ export async function getProductById(id) {
     return rows ?? null;
 }
 
-export async function listProducts({ limit, offset }) {
+export async function listProducts(validatedQuery) {
     const sql = `
-    SELECT id, name, price, stock, created_at
-    FROM products
-    ORDER BY created_at DESC
-    LIMIT :limit OFFSET :offset
+        SELECT id, name, price, stock, created_at
+        FROM products
     `;
 
-    const rows = await query(sql, { replacements: { limit, offset } }, 'listProducts');
-    return rows;
+    const countSql = `
+        SELECT COUNT(*)::int AS count
+        FROM products
+    `;
+
+    
+    const { itemsSql, finalCountSql, replacements, page, limit } = buildListQuery({
+        baseSql: sql,
+        countSql,
+        page: validatedQuery.page,
+        limit: validatedQuery.limit,
+        sort: validatedQuery.sort,
+        sortMap: {
+            name: 'name',
+            created_at: 'created_at',
+            price: 'price',
+        },
+        search: validatedQuery.search,
+        searchField: validatedQuery.searchField,
+        searchMap: {
+            name: 'name',
+        },
+        filters: {
+            minPrice: validatedQuery.minPrice,
+            maxPrice: validatedQuery.maxPrice,
+        },
+        filterHandlers: {
+            minPrice: (v) => ({ sql: 'price >= :minPrice', replacements: { minPrice: Number(v) } }),
+            maxPrice: (v) => ({ sql: 'price <= :maxPrice', replacements: { maxPrice: Number(v) } }),
+        },
+    });
+
+    
+    const items = await query(itemsSql, {
+        replacements,
+    });
+    const countRow = await query(finalCountSql, {
+        replacements,
+        plain: true
+    });
+
+    const totalItems = countRow?.count ?? 0;
+    const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+
+    return { products: items, meta: { page, limit, totalItems, totalPages } };
 }
 
 export async function updateProduct(id, payload) {
     const data = {};
-    if(payload.name !== undefined) data.name = payload.name;
-    if(payload.price !== undefined) data.price = payload.price;
-    if(payload.stock !== undefined) data.stock = payload.stock;
+    if (payload.name !== undefined) data.name = payload.name;
+    if (payload.price !== undefined) data.price = payload.price;
+    if (payload.stock !== undefined) data.stock = payload.stock;
 
-    if(Object.keys(data).length === 0) return null;
+    if (Object.keys(data).length === 0) return null;
 
     const [affected] = await Product.update(data, {
         where: { id },
