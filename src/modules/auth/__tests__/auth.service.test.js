@@ -46,7 +46,7 @@ describe('auth.service', () => {
 
         await expect(service.register({ name: 'a', email: 'a@test.com', password: 'x' }))
             .rejects
-            .toMatchObject({ statusCode: 409, code: 'EMAIL_ALREADY_USED' });
+            .toMatchObject({ statusCode: 409, code: 'CONFLICT' });
     });
 
     test('login - return safe user + tokens', async () => {
