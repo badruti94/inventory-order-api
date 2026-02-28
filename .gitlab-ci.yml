@@ -9,10 +9,12 @@ test:
     - npm ci
     - npm test
   only:
+    - dev
     - main
 
-deploy:
+.deploy_template:
   stage: deploy
+  needs: ["test"]
   image: alpine:3.20
   before_script:
     - apk add --no-cache openssh-client
@@ -25,9 +27,26 @@ deploy:
     - >
       ssh -p ${VPS_PORT:-22} ${VPS_USER}@${VPS_HOST}
       "set -e;
-      cd ${VPS_APP_DIR};
-      git pull gitlab main;
-      docker compose up -d --build;
+      cd '$TARGET_PATH';
+      git pull '$TARGET_REMOTE' '$TARGET_BRANCH';
+      docker compose  -f '$COMPOSE_FILE' up -d --build;
       docker compose ps"
+deploy_staging:
+  extends: .deploy_template
+  variables:
+    TARGET_PATH: $STAGING_PATH
+    TARGET_REMOTE: origin
+    TARGET_BRANCH: dev
+    COMPOSE_FILE: docker-compose-dev.yml
+  only:
+    - dev
+
+deploy_prod:
+  extends: .deploy_template
+  variables:
+    TARGET_PATH: $PROD_PATH
+    TARGET_REMOTE: gitlab
+    TARGET_BRANCH: main
+    COMPOSE_FILE: docker-compose.yml
   only:
     - main
