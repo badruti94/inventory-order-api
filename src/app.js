@@ -28,7 +28,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/health', (req, res) => {
-    res.json({ status: 'success', count: 3});
+    res.json({ status: 'success', count: 4});
 });
 
 app.get('/boom', (req, res) => {
