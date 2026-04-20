@@ -1,0 +1,51 @@
+stages:
+  - test
+  - deploy
+
+test:
+  stage: test
+  image: node:20
+  script:
+    - npm ci
+    - npm test
+  only:
+    - dev
+    - main
+
+.deploy_template:
+  stage: deploy
+  needs: ["test"]
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache openssh-client
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/know_hosts
+  script:
+    - >
+      ssh -p ${VPS_PORT:-22} ${VPS_USER}@${VPS_HOST}
+      "set -e;
+      cd '$TARGET_PATH';
+      git pull '$TARGET_REMOTE' '$TARGET_BRANCH';
+      docker compose -f '$COMPOSE_FILE' up -d --build;
+      docker compose ps"
+deploy_staging:
+  extends: .deploy_template
+  variables:
+    TARGET_PATH: $STAGING_PATH
+    TARGET_REMOTE: gitlab
+    TARGET_BRANCH: dev
+    COMPOSE_FILE: docker-compose-dev.yaml
+  only:
+    - dev
+deploy_prod:
+  extends: .deploy_template
+  variables:
+    TARGET_PATH: $PROD_PATH
+    TARGET_REMOTE: gitlab
+    TARGET_BRANCH: main
+    COMPOSE_FILE: docker-compose.yaml
+  only:
+    - main
