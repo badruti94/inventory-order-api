@@ -2,8 +2,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: inventory_redis
-    ports:
-      - "6379:6379"
+    expose:
+      - "6379"
     volumes:
       - redisdata:/data
     command: ["redis-server", "--appendonly", "yes"]
@@ -19,8 +19,8 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: root
       POSTGRES_DB: inventory_db
-    ports:
-      - "5432:5432"
+    expose:
+      - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/init:/docker-entrypoint-initdb.d:ro
@@ -32,9 +32,9 @@ services:
   rabbitmq:
     image: rabbitmq:3-management
     container_name: inventory_rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
+    expose:
+      - "5672"
+      - "15672"
     healthcheck:
       test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_local_alarms"]
       interval: 5s
@@ -64,8 +64,8 @@ services:
     volumes:
       - /var/www/apps/monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml
       - lokidata:/loki
-    ports:
-      - "3100:3100"
+    expose:
+      - "3100"
     restart: unless-stopped
   promtail:
     image: grafana/promtail:latest
