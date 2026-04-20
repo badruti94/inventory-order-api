@@ -13,12 +13,10 @@ services:
       retries: 20
   db:
     image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: root
-      POSTGRES_DB: inventory_db
-    expose:
-      - "5432"
+    env_file:
+      - .env.db.prod
+    ports:
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/init:/docker-entrypoint-initdb.d:ro
