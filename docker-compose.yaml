@@ -1,7 +1,6 @@
 services:
   redis:
     image: redis:7-alpine
-    container_name: inventory_redis
     expose:
       - "6379"
     volumes:
@@ -14,7 +13,6 @@ services:
       retries: 20
   db:
     image: postgres:16-alpine
-    container_name: inventory_db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: root
@@ -31,7 +29,6 @@ services:
       retries: 20
   rabbitmq:
     image: rabbitmq:3-management
-    container_name: inventory_rabbitmq
     expose:
       - "5672"
       - "15672"
@@ -45,7 +42,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: inventory_api
     depends_on:
       db:
         condition: service_healthy
@@ -59,7 +55,6 @@ services:
       - .env.docker
   loki:
     image: grafana/loki:2.9.8
-    container_name: loki
     command: -config.file=/etc/loki/loki-config.yml
     volumes:
       - /var/www/apps/monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml
@@ -69,7 +64,6 @@ services:
     restart: unless-stopped
   promtail:
     image: grafana/promtail:latest
-    container_name: promtail
     command: -config.file=/etc/promtail/promtail-config.yml
     volumes:
       - /var/www/apps/monitoring/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
@@ -79,7 +73,6 @@ services:
     restart: unless-stopped
   grafana:
     image: grafana/grafana:10.4.5
-    container_name: grafana
     ports:
       - "3001:3000"
     volumes:
