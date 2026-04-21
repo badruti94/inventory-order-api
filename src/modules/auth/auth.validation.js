@@ -14,3 +14,8 @@ export const loginSchema = z.object({
 export const refreshSchema = z.object({
     refreshToken: z.string('refreshToken is required'),
 });
+
+export const otpSchema = z.object({
+    email: z.string('email is required').email('email must be valid'),
+    otp: z.string('otp is required').min(6).max(6),
+});

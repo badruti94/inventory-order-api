@@ -2,9 +2,15 @@ import { httpStatus } from '../../constants/httpStatus.js';
 import { ok } from '../../utils/httpResponse.js';
 import * as service from './auth.service.js';
 
-export async function register(req, res) {
-    const result = await service.register(req.validatedBody);
-    res.status(httpStatus.CREATED).json(ok(result));
+
+export async function requestRegister(req, res){
+    const result = await service.requestRegister(req.validatedBody);
+    res.json(ok(result));
+}
+
+export async function verifyRegister(req, res){
+    const result = await service.verifyRegister(req.validatedBody);
+    return res.status(httpStatus.CREATED).json(ok(result));
 }
 
 export async function login(req, res) {

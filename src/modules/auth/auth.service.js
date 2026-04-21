@@ -1,9 +1,11 @@
+import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import env from '../../config/env.js';
 import { ConflictError, NotFoundError, UnauthorizedError } from '../../utils/AppError.js';
 import * as repo from './auth.repository.js';
 import * as userRepo from './user.repository.js';
+import redis from '../../config/redis.js';
 
 function signAccessToken(payload) {
     return jwt.sign(payload, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
@@ -13,14 +15,48 @@ function signRefreshToken(payload) {
     return jwt.sign(payload, env.refreshTokenSecret, { expiresIn: env.refreshTokenExpiresIn });
 }
 
-export async function register({ name, email, password }) {
+function sendEmailOTP(email, otp) {
+    // sendEmail
+}
+
+export async function requestRegister({ name, email, password }) {
     const existing = await repo.findUserByEmail(email);
     if (existing) {
         throw new ConflictError('Email already registered');
     }
 
+    const otp = crypto.randomInt(100000, 999999).toString();
     const passwordHash = await bcrypt.hash(password, env.bcryptSaltRounds);
 
+    await redis.set(
+        `otp:register:${email}`,
+        JSON.stringify({ otp, name, passwordHash }),
+        'EX',
+        300
+    );
+
+    sendEmailOTP(email, otp);
+
+    return {
+        message: 'OTP sent',
+    };
+}
+
+export async function verifyRegister({ email, otp }) {
+    const data = await redis.get(`otp:register:${email}`);
+
+    if (!data) {
+        throw new NotFoundError('Email not found');
+    }
+
+    const { name, passwordHash, otp: redisOtp } = JSON.parse(data);
+
+    if (redisOtp !== otp) {
+        throw new UnauthorizedError('Invalid OTP');
+    }
+
+    await redis.del(`otp:register:${email}`);
+    
     const user = await repo.createUser({
         name,
         email,
@@ -28,7 +64,7 @@ export async function register({ name, email, password }) {
         role: 'customer',
     });
 
-    const accessToken = signAccessToken({ sub: user.isSoftDeleted, role: user.role });
+    const accessToken = signAccessToken({ sub: user.id, role: user.role });
     const refreshToken = signRefreshToken({ sub: user.id, type: 'refresh' });
 
     const safeUser = {
@@ -40,7 +76,6 @@ export async function register({ name, email, password }) {
     };
 
     return { user: safeUser, accessToken, refreshToken };
-
 }
 
 export async function login({ email, password }) {
