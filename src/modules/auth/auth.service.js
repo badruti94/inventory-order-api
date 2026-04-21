@@ -6,6 +6,9 @@ import { ConflictError, NotFoundError, UnauthorizedError } from '../../utils/App
 import * as repo from './auth.repository.js';
 import * as userRepo from './user.repository.js';
 import redis from '../../config/redis.js';
+import transport from '../../config/mail.js';
+import logger from '../../config/logger.js';
+
 
 function signAccessToken(payload) {
     return jwt.sign(payload, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
@@ -15,8 +18,17 @@ function signRefreshToken(payload) {
     return jwt.sign(payload, env.refreshTokenSecret, { expiresIn: env.refreshTokenExpiresIn });
 }
 
-function sendEmailOTP(email, otp) {
-    // sendEmail
+async function sendEmailOTP(email, otp) {
+    try {
+        await transport.sendMail({
+            from: 'inventory-order@badru.cloud',
+            to: email,
+            subject: 'OTP',
+            text: `Hello from inventory order. This is your OTP : ${otp}`,
+        });
+    } catch (error) {
+        logger.error('Sending OTP Error', { email, message: error.message });
+    }
 }
 
 export async function requestRegister({ name, email, password }) {
@@ -56,7 +68,7 @@ export async function verifyRegister({ email, otp }) {
     }
 
     await redis.del(`otp:register:${email}`);
-    
+
     const user = await repo.createUser({
         name,
         email,

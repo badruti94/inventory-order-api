@@ -23,6 +23,11 @@ const env = {
     redisPort: Number(process.env.REDIS_PORT ?? 6379),
 
     rabbitmqHost: process.env.RABBITMQ_HOST ?? 'rabbitmq',
+
+    mailHost: process.env.MAIL_HOST,
+    mailPort: Number(process.env.MAIL_PORT ?? 2525),
+    mailUser: process.env.MAIL_USER,
+    mailPassword: process.env.MAIL_PASSWORD,
 };
 
 export default env;
