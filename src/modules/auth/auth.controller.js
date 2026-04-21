@@ -22,3 +22,13 @@ export async function refresh(req, res){
     const result = await service.refresh(req.validatedBody);
     res.json(ok(result));
 }
+
+export async function requestForgotPassword(req, res){
+    const result = await service.requestForgotPassword(req.validatedBody);
+    res.json(ok(result));
+}
+
+export async function resetPassword(req, res) {
+    const result =  await service.resetPassword(req.validatedBody);
+    res.json(ok(result));
+}

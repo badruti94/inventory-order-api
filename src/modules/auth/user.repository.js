@@ -1,3 +1,4 @@
+import { User } from '../../database/models/index.js';
 import { query } from '../../database/query.js';
 
 export async function getUserById(id) {
@@ -13,4 +14,12 @@ export async function getUserById(id) {
     );
 
     return rows ?? null;
+}
+
+export async function updatePasswordByEmail(email, passwordHash){
+    return await User.update({password: passwordHash}, {
+        where: {
+            email,
+        },
+    });
 }

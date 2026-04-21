@@ -31,13 +31,17 @@ async function sendEmailOTP(email, otp) {
     }
 }
 
+function generateOtp() {
+    return crypto.randomInt(100000, 999999).toString();
+}
+
 export async function requestRegister({ name, email, password }) {
     const existing = await repo.findUserByEmail(email);
     if (existing) {
         throw new ConflictError('Email already registered');
     }
 
-    const otp = crypto.randomInt(100000, 999999).toString();
+    const otp = generateOtp();
     const passwordHash = await bcrypt.hash(password, env.bcryptSaltRounds);
 
     await redis.set(
@@ -134,4 +138,44 @@ export async function refresh({ refreshToken }) {
     const accessToken = signAccessToken({ sub: payload.sub, role: user.role });
 
     return { accessToken, refreshToken: newRefreshToken };
+}
+
+export async function requestForgotPassword({ email }) {
+    const user = await repo.findUserByEmail(email);
+    if (!user) {
+        throw new NotFoundError('Email not found');
+    }
+
+    const otp = generateOtp();
+    await redis.set(
+        `otp:forgot:${email}`,
+        JSON.stringify({ otp }),
+        'EX',
+        300,
+    );
+
+    sendEmailOTP(email, otp);
+
+    return {
+        message: 'OTP sent',
+    };
+}
+
+export async function resetPassword({email, otp, newPassword}){
+    const data = await redis.get(`otp:forgot:${email}`);
+
+    if(!data){
+        throw new UnauthorizedError('OTP expired or invalid');
+    }
+
+    const parsed = JSON.parse(data);
+    if(parsed.otp !== otp){
+        throw new UnauthorizedError('Invalid OTP');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, env.bcryptSaltRounds);
+    await userRepo.updatePasswordByEmail(email, passwordHash);
+    await redis.del(`otp:forgot:${email}`);
+
+    return { message: 'Password updated successfully' };
 }
