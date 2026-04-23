@@ -6,6 +6,7 @@ export async function create(req, res) {
     const result = await service.createOrder({
         userId: req.user.id,
         items: req.validatedBody.items,
+        idempotencyKey: req.headers['idempotency-key'],
     });
     res.status(httpStatus.CREATED).json(ok(result));
 }
