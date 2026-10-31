@@ -32,3 +32,8 @@ export async function resetPassword(req, res) {
     const result =  await service.resetPassword(req.validatedBody);
     res.json(ok(result));
 }
+
+export async function logout(req, res) {
+    const result = await service.logout(req.validatedBody);
+    res.json(ok(result));
+}

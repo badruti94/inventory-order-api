@@ -1,4 +1,4 @@
-import { NotFoundError } from '../../utils/AppError.js';
+import { NotFoundError, ConflictError } from '../../utils/AppError.js';
 import * as repo from './product.repository.js';
 import redis from '../../config/redis.js';
 const CACHE_TTL = 60;
@@ -49,7 +49,17 @@ export async function updateProduct(id, payload) {
 }
 
 export async function deleteProduct(id) {
-    const deleted = await repo.deleteProduct(id);
+    let deleted;
+
+    try {
+        deleted = await repo.deleteProduct(id);
+    } catch (error) {
+        if (error?.name === 'SequelizeForeignKeyConstraintError') {
+            throw new ConflictError('Product is used by existing orders and cannot be deleted');
+        }
+        throw error;
+    }
+
     if (!deleted) throw new NotFoundError('Product not found');
 
     await flushRedis();

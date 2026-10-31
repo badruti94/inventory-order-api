@@ -18,6 +18,33 @@ function signRefreshToken(payload) {
     return jwt.sign(payload, env.refreshTokenSecret, { expiresIn: env.refreshTokenExpiresIn });
 }
 
+function hashToken(token) {
+    return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function durationToMs(value, fallbackMs = 7 * 24 * 60 * 60 * 1000) {
+    const match = /^(\d+)\s*([smhd])$/i.exec(String(value ?? '').trim());
+    if (!match) return fallbackMs;
+
+    const amount = Number(match[1]);
+    const multipliers = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+
+    return amount * multipliers[match[2].toLowerCase()];
+}
+
+async function issueTokenPair(user) {
+    const accessToken = signAccessToken({ sub: user.id, role: user.role });
+    const refreshToken = signRefreshToken({ sub: user.id, type: 'refresh' });
+
+    await repo.createRefreshToken({
+        userId: user.id,
+        tokenHash: hashToken(refreshToken),
+        expiresAt: new Date(Date.now() + durationToMs(env.refreshTokenExpiresIn)),
+    });
+
+    return { accessToken, refreshToken };
+}
+
 async function sendEmailOTP(email, otp) {
     try {
         await transport.sendMail({
@@ -80,8 +107,7 @@ export async function verifyRegister({ email, otp }) {
         role: 'customer',
     });
 
-    const accessToken = signAccessToken({ sub: user.id, role: user.role });
-    const refreshToken = signRefreshToken({ sub: user.id, type: 'refresh' });
+    const { accessToken, refreshToken } = await issueTokenPair(user);
 
     const safeUser = {
         id: user.id,
@@ -105,8 +131,7 @@ export async function login({ email, password }) {
         throw new UnauthorizedError('Invalid credentials');
     }
 
-    const accessToken = signAccessToken({ sub: user.id, role: user.role });
-    const refreshToken = signRefreshToken({ sub: user.id, type: 'refresh' });
+    const { accessToken, refreshToken } = await issueTokenPair(user);
 
     const safeUser = {
         id: user.id,
@@ -131,13 +156,33 @@ export async function refresh({ refreshToken }) {
         throw new UnauthorizedError('Invalid refresh token');
     }
 
-    const newRefreshToken = signRefreshToken({ sub: payload.sub, type: 'refresh' });
+    const tokenHash = hashToken(refreshToken);
+    const stored = await repo.findRefreshTokenByHash(tokenHash);
+
+    if (!stored || stored.revoked_at || new Date(stored.expires_at).getTime() <= Date.now()) {
+        throw new UnauthorizedError('Refresh token is revoked or expired');
+    }
 
     const user = await userRepo.getUserById(payload.sub);
     if (!user) throw new NotFoundError('User not found');
-    const accessToken = signAccessToken({ sub: payload.sub, role: user.role });
+
+    await repo.revokeRefreshTokenByHash(tokenHash);
+
+    const { accessToken, refreshToken: newRefreshToken } = await issueTokenPair(user);
 
     return { accessToken, refreshToken: newRefreshToken };
+}
+
+export async function logout({ refreshToken }) {
+    try {
+        jwt.verify(refreshToken, env.refreshTokenSecret);
+    } catch (error) {
+        throw new UnauthorizedError('Invalid refresh token');
+    }
+
+    const revokedTokens = await repo.revokeRefreshTokenByHash(hashToken(refreshToken));
+
+    return { loggedOut: true, revokedTokens };
 }
 
 export async function requestForgotPassword({ email }) {

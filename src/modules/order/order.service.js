@@ -1,9 +1,12 @@
-import { ConflictError, NotFoundError, ValidationError } from '../../utils/AppError.js';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../utils/AppError.js';
 import sequelize from "../../database/sequelize.js";
 import * as repo from './order.repository.js';
 import { getChannel } from '../../config/rabbitmq.js';
+import { ORDER_EXCHANGE, ORDER_ROUTING_PROCESS_PAYMENT } from '../../constants/messaging.js';
 import redis from '../../config/redis.js';
 import logger from '../../config/logger.js';
+
+const PRIVILEGED_ROLES = ['admin', 'staff'];
 
 export async function createOrder({ userId, items, idempotencyKey }) {
     if (!idempotencyKey) {
@@ -74,8 +77,8 @@ export async function createOrder({ userId, items, idempotencyKey }) {
 
         const channel = getChannel();
         channel.publish(
-            'order.exchange',
-            'order.process_payment',
+            ORDER_EXCHANGE,
+            ORDER_ROUTING_PROCESS_PAYMENT,
             Buffer.from(JSON.stringify({
                 orderId: order.id,
                 userId,
@@ -93,4 +96,38 @@ export async function createOrder({ userId, items, idempotencyKey }) {
         await redis.del(lockKey);
         throw error;
     }
+}
+
+export async function listOrders({ user, page, limit }) {
+    const isPrivileged = PRIVILEGED_ROLES.includes(user.role);
+
+    const { orders, totalItems } = await repo.listOrders({
+        userId: isPrivileged ? null : user.id,
+        page,
+        limit,
+    });
+
+    return {
+        orders,
+        meta: {
+            page,
+            limit,
+            totalItems,
+            totalPages: Math.max(1, Math.ceil(totalItems / limit)),
+            scope: isPrivileged ? 'all' : 'own',
+        },
+    };
+}
+
+export async function getOrderDetail({ user, orderId }) {
+    const order = await repo.getOrderById(orderId);
+
+    if (!order) throw new NotFoundError('Order not found');
+
+    const isPrivileged = PRIVILEGED_ROLES.includes(user.role);
+    if (!isPrivileged && order.user_id !== user.id) {
+        throw new ForbiddenError('Forbidden');
+    }
+
+    return { order };
 }

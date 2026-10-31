@@ -10,6 +10,7 @@ router.post('/register/request', validate({ body: registerSchema }), controller.
 router.post('/register/verify', validate({ body: otpSchema }), controller.verifyRegister);
 router.post('/login', loginLimiter, validate({ body: loginSchema }), controller.login);
 router.post('/refresh', refreshLimiter, validate({ body: refreshSchema }), controller.refresh);
+router.post('/logout', validate({ body: refreshSchema }), controller.logout);
 router.post('/forgot-password/request', validate({ body: forgotPasswordSchema }), controller.requestForgotPassword);
 router.post('/forgot-password/reset', validate({ body: resetPasswordSchema }), controller.resetPassword);
 

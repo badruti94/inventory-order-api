@@ -7,6 +7,7 @@ import authRouter from '../src/modules/auth/auth.route.js';
 import productRouter from '../src/modules/product/product.route.js';
 import orderRouter from '../src/modules/order/order.route.js';
 import docsRouter from '../src/routes/docs.js';
+import userRouter from '../src/modules/users/user.route.js';
 
 const app = express();
 
@@ -31,13 +32,10 @@ app.get('/health', (req, res) => {
     res.json({ status: 'success', count: 5});
 });
 
-app.get('/boom', (req, res) => {
-    throw new Error('Boom!');
-});
-
 app.use('/auth', authRouter);
 app.use('/products', productRouter);
 app.use('/orders', orderRouter);
+app.use('/users', userRouter);
 app.use('/docs', docsRouter);
 
 app.use(notFound);

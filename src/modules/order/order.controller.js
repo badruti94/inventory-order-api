@@ -10,3 +10,16 @@ export async function create(req, res) {
     });
     res.status(httpStatus.CREATED).json(ok(result));
 }
+
+export async function list(req, res) {
+    const result = await service.listOrders({ user: req.user, ...req.validatedQuery });
+    res.json(ok(result));
+}
+
+export async function getById(req, res) {
+    const result = await service.getOrderDetail({
+        user: req.user,
+        orderId: req.validatedParams.id,
+    });
+    res.json(ok(result));
+}
