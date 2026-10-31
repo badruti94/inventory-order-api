@@ -218,35 +218,3 @@ docker compose up -d --build                               # "prod" lokal: api :
 Perintah lain: `npm start` = `node src/server.js`; `npm run dev` = `nodemon src/server.js`;
 `npm run worker` = `node src/worker/orderConsumer.js`;
 `npm test` = `echo "No test yet" && exit 0`.
-
-## Catatan penting (batasan & hal yang belum ada)
-
-Ditulis apa adanya supaya tidak menyesatkan:
-
-- **Belum ada test otomatis** maupun linter. `npm test` hanya mencetak `No test yet`.
-- `.gitlab-ci.yml` punya stage `test` (`npm ci && npm test`) dan stage `deploy` (SSH ke VPS:
-  `git pull` + `docker compose up -d --build`, hanya branch `dev`/`main`, memakai variabel
-  `VPS_SSH_KEY`, `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `STAGING_PATH`/`PROD_PATH`). Pipeline dan
-  keberadaan variabel tersebut belum diverifikasi dari repo ini.
-- **Belum ada deployment aktif yang bisa diklaim.** `docs/openapi.yaml` sekarang hanya berisi
-  server `http://localhost:3000`; entri IP/domain yang lama sudah dihapus karena tidak terverifikasi hidup.
-- **RabbitMQ masih level eksplorasi.** Publisher dan consumer memakai konstanta yang sama
-  (`src/constants/messaging.js`: exchange `order.exchange`, routing key `order.process_payment`,
-  queue `order.payment.queue`), dan consumer dijalankan sebagai proses terpisah dengan
-  `npm run worker` — tidak menyala otomatis bersama `npm start`. Belum ada retry/outbox,
-  jadi event yang gagal publish akan hilang.
-- **Admin pertama tidak bisa dibuat lewat API**: register selalu menghasilkan role `customer`.
-  Ubah sekali secara manual di database, mis. `UPDATE users SET role='admin' WHERE email='...';`
-  Setelah itu `PATCH /users/:id/role` bisa dipakai untuk user berikutnya.
-- Order belum punya endpoint update status/cancel. `paymentStatus: "PENDING_PAYMENT"` hanya
-  nilai yang dikembalikan saat create, bukan kolom di database.
-- `npm start` dan `npm run worker` adalah dua proses terpisah; `docker-compose*.yaml` hanya
-  menjalankan `src/server.js` (worker tidak ikut dinyalakan).
-- Tidak ada tool migrasi (knex/umbrella/sequelize-cli) dan `sequelize.sync()` tidak dipakai;
-  perubahan skema dilakukan manual di `docker/init/001_schema.sql` (hanya dijalankan saat volume database baru).
-- `docs/openapi.yaml` dibaca relatif terhadap working directory (`fs.readFileSync('docs/openapi.yaml')`),
-  jadi server harus dijalankan dari root proyek.
-- `test.http` adalah kumpulan request manual dan saat ini **di-ignore** `.gitignore`, jadi tidak
-  ikut ter-commit.
-- Panel monitoring (loki/promtail/grafana) di `docker-compose-dev.yaml` bergantung pada file
-  config di host (`/var/www/apps/monitoring/...`); di `docker-compose.yaml` ketiganya dinonaktifkan (dikomentari).
